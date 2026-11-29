@@ -4,10 +4,14 @@ import {
     hasAdminSession,
     isApiConfigured,
     readAnalytics,
+    readAdminFeedback,
     readSiteContent,
+    removeFeedback,
     saveSiteContent,
+    setFeedbackStatus,
     signInAdmin,
-    signOutAdmin
+    signOutAdmin,
+    uploadProductImage
 } from "./api-config.js";
 
 (() => {
@@ -170,16 +174,65 @@ const keys = {
     const productItems = () => readArray(keys.products);
     const inventoryItems = () => readArray(keys.inventory);
     const galleryItems = () => readArray(keys.gallery);
+    let selectedImagePreviewUrl = null;
+
+    const prepareProductImage = file => new Promise((resolve, reject) => {
+        if (!file.type.startsWith("image/")) {
+            reject(new Error("Choose an image from your camera or gallery."));
+            return;
+        }
+        if (file.size > 20000000) {
+            reject(new Error("Choose a photo smaller than 20 MB."));
+            return;
+        }
+
+        const sourceUrl = URL.createObjectURL(file);
+        const photo = new Image();
+        const releaseSource = () => URL.revokeObjectURL(sourceUrl);
+        photo.onload = () => {
+            const maxDimension = 1600;
+            const scale = Math.min(1, maxDimension / Math.max(photo.naturalWidth, photo.naturalHeight));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(photo.naturalWidth * scale);
+            canvas.height = Math.round(photo.naturalHeight * scale);
+            const context = canvas.getContext("2d");
+            if (!context) {
+                releaseSource();
+                reject(new Error("Your browser could not prepare this photo. Try a JPG or PNG image."));
+                return;
+            }
+            context.fillStyle = "#ffffff";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(photo, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => {
+                releaseSource();
+                if (!blob) {
+                    reject(new Error("Your browser could not compress this photo. Try another image."));
+                } else if (blob.size > 4000000) {
+                    reject(new Error("The photo is still too large after compression. Choose a smaller image."));
+                } else {
+                    resolve(blob);
+                }
+            }, "image/jpeg", 0.82);
+        };
+        photo.onerror = () => {
+            releaseSource();
+            reject(new Error("This photo format could not be opened. Try a JPG or PNG image."));
+        };
+        photo.src = sourceUrl;
+    });
 
     const activeViewName = () => $(".view-panel.active")?.id.replace("view-", "") || "overview";
     const setView = view => {
         $$(".view-panel").forEach(panel => panel.classList.toggle("active", panel.id === `view-${view}`));
         $$(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === view));
-        const title = view === "gallery" ? "Project gallery" : view === "settings" ? "Website settings" : view[0].toUpperCase() + view.slice(1);
+        const title = view === "gallery" ? "Project gallery" : view === "settings" ? "Website settings"
+            : view === "feedback" ? "Customer feedback" : view[0].toUpperCase() + view.slice(1);
         $("#currentSection").textContent = title;
         document.title = `${title} | SHAIL Admin`;
         window.scrollTo({ top: 0, behavior: "smooth" });
         if (view === "analytics") loadAnalytics();
+        if (view === "feedback") loadFeedback();
     };
 
     const renderAnalyticsList = (element, entries, labelFor) => {
@@ -324,6 +377,77 @@ const keys = {
         }
     };
 
+    const renderFeedback = feedback => {
+        $("#feedbackNavCount").textContent = String(feedback.filter(item => item.status === "pending").length);
+        const list = $("#feedbackAdminList");
+        if (!feedback.length) {
+            list.innerHTML = '<p class="muted-empty">No customer feedback has been submitted yet.</p>';
+            return;
+        }
+        list.innerHTML = feedback.map(item => {
+            const date = new Date(Number(item.createdAt));
+            const dateText = Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString("en-IN");
+            const statusClass = item.status === "approved" ? "approved" : item.status === "rejected" ? "rejected" : "pending";
+            const publishButton = item.status === "approved"
+                ? `<button class="button button-secondary" type="button" data-action="reject-feedback" data-id="${escapeHtml(item.id)}">Hide from website</button>`
+                : `<button class="button button-primary" type="button" data-action="approve-feedback" data-id="${escapeHtml(item.id)}">Approve & publish</button>`;
+            return `
+                <article class="feedback-admin-card">
+                    <div class="feedback-admin-heading">
+                        <div>
+                            <strong>${escapeHtml(item.name)}</strong>
+                            <span class="feedback-admin-stars" role="img" aria-label="${Number(item.rating)} out of 5 stars">${"★".repeat(Number(item.rating))}${"☆".repeat(5 - Number(item.rating))}</span>
+                            <small>${escapeHtml(dateText)}</small>
+                        </div>
+                        <span class="feedback-status ${statusClass}">${escapeHtml(item.status)}</span>
+                    </div>
+                    <p class="feedback-admin-message">${escapeHtml(item.message)}</p>
+                    <div class="feedback-admin-actions">
+                        ${publishButton}
+                        ${item.status === "rejected" ? `<button class="button button-danger" type="button" data-action="delete-feedback" data-id="${escapeHtml(item.id)}">Delete</button>` : ""}
+                    </div>
+                </article>`;
+        }).join("");
+    };
+
+    const loadFeedback = async () => {
+        if (!currentUser) return;
+        const list = $("#feedbackAdminList");
+        list.innerHTML = '<p class="muted-empty">Loading customer feedback...</p>';
+        try {
+            const result = await readAdminFeedback();
+            if (!Array.isArray(result.feedback)) throw new Error("The dashboard returned invalid feedback data.");
+            renderFeedback(result.feedback);
+        } catch (error) {
+            console.error("Unable to load customer feedback.", error);
+            list.innerHTML = `<p class="muted-empty">${escapeHtml(error.message || "Customer feedback could not be loaded.")}</p>`;
+            toast(error.message || "Could not load customer feedback.", true);
+        }
+    };
+
+    const changeFeedbackStatus = async (id, status) => {
+        try {
+            await setFeedbackStatus(id, status);
+            toast(status === "approved" ? "Feedback approved and published." : "Feedback hidden from the website.");
+            await loadFeedback();
+        } catch (error) {
+            console.error("Unable to update customer feedback status.", error);
+            toast(error.message || "Could not update customer feedback.", true);
+        }
+    };
+
+    const deleteFeedbackEntry = async id => {
+        if (!window.confirm("Permanently delete this feedback?")) return;
+        try {
+            await removeFeedback(id);
+            toast("Feedback deleted.");
+            await loadFeedback();
+        } catch (error) {
+            console.error("Unable to delete customer feedback.", error);
+            toast(error.message || "Could not delete customer feedback.", true);
+        }
+    };
+
     const renderProductRows = items => {
         $("#productsTable").innerHTML = items.map(item => `
             <tr>
@@ -405,7 +529,16 @@ const keys = {
                 <label class="editor-field">Category<select name="category">${buildCategoryOptions(item.category || "Aluminium")}</select></label>
                 <label class="editor-field">Price (INR)<input name="price" type="number" min="0" step="1" required value="${escapeHtml(item.price ?? "")}" placeholder="0"></label>
                 <label class="editor-field">Description<textarea name="description" maxlength="300" placeholder="Short product description">${escapeHtml(item.description || "")}</textarea></label>
-                <label class="editor-field">Image URL or website path<input name="image" type="text" value="${escapeHtml(item.image && !item.image.startsWith("data:image/") ? item.image : "")}" placeholder="https://... or ./Images/photo.jpg"><small>Use an image hosted on your website or a trusted image host.</small></label>`
+                <div class="editor-field product-image-field">
+                    <span>Product photo</span>
+                    <div class="product-image-actions">
+                        <button class="button button-secondary" id="takeProductPhoto" type="button"><i class="fa-solid fa-camera"></i> Take photo</button>
+                        <button class="button button-secondary" id="chooseProductPhoto" type="button"><i class="fa-regular fa-images"></i> Choose from gallery</button>
+                    </div>
+                    <input id="productImageInput" name="productImage" type="file" accept="image/*" hidden>
+                    <small id="productImageSelection">Choose a new photo or keep the current one. Images are resized before upload.</small>
+                    <div class="product-image-preview" id="productImagePreview">${imageMarkup(item.image)}</div>
+                </div>`
         },
         inventory: {
             title: "Inventory item",
@@ -434,6 +567,8 @@ const keys = {
     const openEditor = (type, item = null) => {
         const definition = editorDefinitions[type];
         if (!definition) return;
+        if (selectedImagePreviewUrl) URL.revokeObjectURL(selectedImagePreviewUrl);
+        selectedImagePreviewUrl = null;
         editing = { type, id: item?.id ?? null, image: item?.image || "" };
         $("#editorEyebrow").textContent = item ? "UPDATE WEBSITE CONTENT" : "ADD WEBSITE CONTENT";
         $("#editorTitle").textContent = `${item ? "Edit" : "Add"} ${definition.title.toLowerCase()}`;
@@ -443,11 +578,36 @@ const keys = {
         $("#editorModal").classList.add("active");
         $("#editorModal").setAttribute("aria-hidden", "false");
         $("input:not([type=file]), select, textarea", $("#editorForm"))?.focus();
+        const imageInput = $("#productImageInput");
+        $("#takeProductPhoto")?.addEventListener("click", () => {
+            imageInput.value = "";
+            imageInput.setAttribute("capture", "environment");
+            imageInput.click();
+        });
+        $("#chooseProductPhoto")?.addEventListener("click", () => {
+            imageInput.value = "";
+            imageInput.removeAttribute("capture");
+            imageInput.click();
+        });
+        imageInput?.addEventListener("change", () => {
+            const file = imageInput.files?.[0];
+            if (!file) return;
+            if (selectedImagePreviewUrl) URL.revokeObjectURL(selectedImagePreviewUrl);
+            selectedImagePreviewUrl = URL.createObjectURL(file);
+            const preview = $("#productImagePreview");
+            const image = document.createElement("img");
+            image.src = selectedImagePreviewUrl;
+            image.alt = "Selected product photo preview";
+            preview.replaceChildren(image);
+            $("#productImageSelection").textContent = `${file.name} selected`;
+        });
     };
 
     const closeEditor = () => {
         $("#editorModal").classList.remove("active");
         $("#editorModal").setAttribute("aria-hidden", "true");
+        if (selectedImagePreviewUrl) URL.revokeObjectURL(selectedImagePreviewUrl);
+        selectedImagePreviewUrl = null;
         editing = null;
     };
 
@@ -455,12 +615,31 @@ const keys = {
         if (!editing) return;
         const definition = editorDefinitions[editing.type];
         const data = new FormData(form);
-        let image = String(data.get("image") || "").trim();
+        let image = editing.type === "product" ? editing.image : String(data.get("image") || "").trim();
+        const selectedPhoto = data.get("productImage");
+        if (editing.type === "product" && selectedPhoto instanceof Blob && selectedPhoto.size > 0) {
+            const saveButton = $('button[type="submit"]', form);
+            const originalButton = saveButton.innerHTML;
+            saveButton.disabled = true;
+            saveButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Uploading photo...';
+            try {
+                const compressedPhoto = await prepareProductImage(selectedPhoto);
+                const uploadedPhoto = await uploadProductImage(compressedPhoto);
+                image = uploadedPhoto.path;
+            } catch (error) {
+                console.error("Unable to upload the selected product photo.", error);
+                toast(error.message || "The product photo could not be uploaded.", true);
+                return;
+            } finally {
+                saveButton.disabled = false;
+                saveButton.innerHTML = originalButton;
+            }
+        }
         if (!image && editing.image) {
             image = editing.image;
         }
 
-        if (image && !validImage(image)) {
+        if (editing.type !== "product" && image && !validImage(image)) {
             toast("Use an https:// image URL or a relative website path such as ./Images/photo.jpg.", true);
             return;
         }
@@ -713,6 +892,7 @@ const keys = {
     $("#importLegacyData").addEventListener("click", importLegacyData);
     $("#analyticsRange").addEventListener("change", loadAnalytics);
     $("#generateReport").addEventListener("click", generateAnalyticsReport);
+    $("#refreshFeedback").addEventListener("click", loadFeedback);
 
     document.addEventListener("click", event => {
         const nav = event.target.closest("[data-view]");
@@ -738,6 +918,9 @@ const keys = {
         else if (action === "delete-product") deleteItem("product", id);
         else if (action === "delete-inventory") deleteItem("inventory", id);
         else if (action === "delete-gallery") deleteItem("gallery", id);
+        else if (action === "approve-feedback") changeFeedbackStatus(id, "approved");
+        else if (action === "reject-feedback") changeFeedbackStatus(id, "rejected");
+        else if (action === "delete-feedback") deleteFeedbackEntry(id);
     });
 
     $("#editorForm").addEventListener("submit", event => {
