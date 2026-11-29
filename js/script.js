@@ -859,12 +859,21 @@ Thank you.
     };
 
     const updateLanguageButton = () => {
-
+        const languageName = currentLanguage === "EN" ? "Hindi" : "English";
+        const switchLabel = `Switch language to ${languageName}`;
         if (languageLabel) {
             languageLabel.textContent =
                 currentLanguage === "EN"
                     ? "हिंदी"
                     : "EN";
+        }
+        if (languageButton) {
+            const attributes = originalAttributes.get(languageButton) || {};
+            attributes["aria-label"] = switchLabel;
+            attributes.title = switchLabel;
+            originalAttributes.set(languageButton, attributes);
+            languageButton.setAttribute("aria-label", switchLabel);
+            languageButton.title = switchLabel;
         }
     };
 
