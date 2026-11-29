@@ -1,6 +1,17 @@
 {
   "products": [],
-  "inventory": [],
+  "inventory": [
+    {
+      "name": "Guppy",
+      "category": "Live Fish",
+      "price": 21,
+      "stock": 50,
+      "notes": "",
+      "image": "",
+      "id": "shail-1795969785791-riw19",
+      "createdAt": "2026-11-29T16:29:45.791Z"
+    }
+  ],
   "gallery": [],
   "businessSettings": {},
   "shopTimings": {}
