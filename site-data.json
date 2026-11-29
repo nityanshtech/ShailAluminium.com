@@ -1,15 +1,5 @@
 {
-  "products": [
-    {
-      "name": "Milky",
-      "category": "Live Fish",
-      "price": 0,
-      "description": "0-price from the store",
-      "image": "./Images/products/2cb2a8d3-db2b-4fe2-9aff-e2a55b87ec44.jpg",
-      "id": "shail-1795958965090-qqxoj",
-      "createdAt": "2026-11-29T13:29:25.090Z"
-    }
-  ],
+  "products": [],
   "inventory": [],
   "gallery": [],
   "businessSettings": {},
