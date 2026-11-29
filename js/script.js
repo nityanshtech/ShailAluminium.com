@@ -635,7 +635,9 @@ if (preloader) {
     feedbackOpen?.addEventListener("click", () => {
         feedbackModal.classList.add("active");
         feedbackModal.setAttribute("aria-hidden", "false");
-        $("#feedbackMessage")?.focus();
+        $("#feedbackSubmitStatus").textContent = "";
+        $("#feedbackSubmitStatus").classList.remove("error");
+        $("#feedbackName")?.focus();
     });
 
     $("#closeFeedback")?.addEventListener("click", closeFeedback);
@@ -643,31 +645,6 @@ if (preloader) {
     feedbackModal?.addEventListener("click", event => {
         if (event.target === feedbackModal) closeFeedback();
     });
-
-    $("#feedbackForm")?.addEventListener("submit", event => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        const rating = String(formData.get("rating") || "");
-        const feedback = String(formData.get("message") || "").trim();
-        if (!rating || !feedback) return;
-
-        const message = [
-            "Hello SHAIL ALLUMINIUM AND GLASS FABRICANTS,",
-            "",
-            "I would like to share feedback about your website.",
-            `Rating: ${rating}`,
-            "",
-            "Feedback:",
-            feedback,
-            "",
-            "Thank you."
-        ].join("\n");
-
-        sendWhatsAppMessage(message);
-        event.currentTarget.reset();
-        closeFeedback();
-    });
-
 
     /* =====================================================
        15. PRODUCT ENQUIRY BUTTONS
