@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="./css/admin.css?v=2">
+    <link rel="stylesheet" href="./css/admin.css?v=4">
 </head>
 <body>
     <section class="login-screen" id="loginScreen" aria-labelledby="loginTitle">
@@ -42,6 +42,9 @@
                 </button>
                 <button class="nav-item" type="button" data-view="analytics">
                     <i class="fa-solid fa-chart-line"></i><span>Analytics & reports</span>
+                </button>
+                <button class="nav-item" type="button" data-view="feedback">
+                    <i class="fa-regular fa-star"></i><span>Customer feedback</span><span class="nav-count" id="feedbackNavCount">0</span>
                 </button>
                 <button class="nav-item" type="button" data-view="products">
                     <i class="fa-solid fa-box-open"></i><span>Products</span><span class="nav-count" id="productNavCount">0</span>
@@ -154,6 +157,16 @@
                     </article>
                 </section>
 
+                <section class="view-panel" id="view-feedback" aria-labelledby="feedbackAdminTitle">
+                    <div class="page-heading">
+                        <div><span class="eyebrow">CUSTOMER VOICE</span><h1 id="feedbackAdminTitle">Customer feedback</h1><p>Review submissions here. Only approved feedback appears publicly on the website.</p></div>
+                        <button class="button button-secondary" id="refreshFeedback" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                    </div>
+                    <div class="feedback-admin-list" id="feedbackAdminList" aria-live="polite">
+                        <p class="muted-empty">Sign in to load customer feedback.</p>
+                    </div>
+                </section>
+
                 <section class="view-panel" id="view-products">
                     <div class="page-heading"><div><span class="eyebrow">WEBSITE CATALOGUE</span><h1>Products</h1><p>Add, update, or remove products displayed on your website.</p></div><button class="button button-primary" type="button" data-action="add-product"><i class="fa-solid fa-plus"></i> Add product</button></div>
                     <div class="content-card table-card"><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>CATEGORY</th><th>PRICE</th><th>WEBSITE</th><th></th></tr></thead><tbody id="productsTable"></tbody></table></div><div class="empty-state" id="productsEmpty" hidden><i class="fa-solid fa-box-open"></i><h3>No products yet</h3><p>Add a product to publish it in the website catalogue.</p><button class="button button-primary" type="button" data-action="add-product">Add first product</button></div></div>
@@ -201,6 +214,6 @@
         </section>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="./js/admin.js?v=2"></script>
+    <script type="module" src="./js/admin.js?v=4"></script>
 </body>
 </html>
