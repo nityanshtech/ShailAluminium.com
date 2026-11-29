@@ -6938,3 +6938,188 @@ body {
         font-size: 14px;
     }
 }
+
+.customer-reviews-section {
+    padding: 64px 24px;
+    color: #edf5f9;
+    background: linear-gradient(145deg, #0b1821, #101f28);
+}
+
+.customer-reviews-inner {
+    width: min(1120px, 100%);
+    margin: 0 auto;
+}
+
+.customer-reviews-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.customer-reviews-heading h2 {
+    margin: 8px 0;
+    font: 700 clamp(24px, 3vw, 34px) "Manrope", sans-serif;
+}
+
+.customer-reviews-heading p {
+    margin: 0;
+    color: #a7b7c1;
+    font-size: 12px;
+}
+
+.review-write-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 15px;
+    border: 1px solid rgba(85, 232, 255, .35);
+    border-radius: 999px;
+    color: #d7fbff;
+    background: rgba(85, 232, 255, .08);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.review-write-button:hover {
+    background: rgba(85, 232, 255, .16);
+}
+
+.customer-reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 14px;
+}
+
+.customer-review-card {
+    min-width: 0;
+    padding: 19px;
+    border: 1px solid rgba(225, 240, 248, .1);
+    border-radius: 15px;
+    background: rgba(255, 255, 255, .035);
+}
+
+.customer-review-stars,
+.feedback-admin-stars {
+    color: #ffc966;
+    letter-spacing: .12em;
+}
+
+.customer-review-message {
+    min-height: 54px;
+    margin: 12px 0 18px;
+    color: #dae5eb;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.customer-review-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(225, 240, 248, .08);
+}
+
+.customer-review-name {
+    overflow: hidden;
+    color: #f0f7fa;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.customer-review-date,
+.review-empty {
+    color: #91a3ae;
+    font-size: 10px;
+}
+
+.review-empty {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 22px 0;
+}
+
+#feedbackName {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid var(--glass-border);
+    border-radius: 11px;
+    color: var(--text-main);
+    background: rgba(0, 0, 0, .22);
+    font: inherit;
+    font-size: 12px;
+}
+
+.feedback-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    color: var(--text-soft);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.feedback-consent input {
+    flex: 0 0 auto;
+    margin: 2px 0 0;
+    accent-color: var(--cyan);
+}
+
+.feedback-submit-status {
+    min-height: 15px;
+    margin: 0;
+    color: #a9e8d0;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.feedback-submit-status.error {
+    color: #ffaaaa;
+}
+
+.ai-chat-voice-toggle,
+.ai-chat-mic {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    flex: 0 0 38px;
+    place-items: center;
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    color: var(--text-soft);
+    background: rgba(255, 255, 255, .045);
+    cursor: pointer;
+}
+
+.ai-chat-voice-toggle[aria-pressed="true"],
+.ai-chat-mic.listening {
+    border-color: rgba(85, 232, 255, .5);
+    color: var(--cyan-light);
+    background: rgba(85, 232, 255, .12);
+}
+
+.ai-chat-mic:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+@media (max-width: 650px) {
+    .customer-reviews-section {
+        padding: 44px 18px;
+    }
+
+    .customer-reviews-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
